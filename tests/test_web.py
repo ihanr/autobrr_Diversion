@@ -1,4 +1,5 @@
 from autobrr_diversion.web import create_app
+from autobrr_diversion.queue import QueueRepository
 
 
 def test_health_is_public_and_reports_ok(tmp_path):
@@ -64,3 +65,15 @@ def test_downloader_can_be_edited_without_changing_its_id(tmp_path):
     assert b"<th>ID</th>" in response.data
     assert b"qb1-new" in response.data
     assert b"http://qb1:8081" in response.data
+
+
+def test_dashboard_formats_queue_sizes_as_mib_or_gib(tmp_path):
+    database_path = tmp_path / "diversion.db"
+    app = create_app(database_path=database_path, admin_password="test-password")
+    QueueRepository(database_path).enqueue("Example", "https://tracker.example/torrent/1", "IPT", 500 * 1024**2)
+    client = app.test_client()
+    client.post("/login", data={"password": "test-password"})
+
+    response = client.get("/")
+
+    assert b"<td>500 MiB</td>" in response.data

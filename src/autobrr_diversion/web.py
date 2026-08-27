@@ -99,6 +99,7 @@ def create_app(
             "dashboard.html",
             releases=QueueRepository(settings.database_path).list()[:10],
             webhook_path=f"/webhook/{app.config['WEBHOOK_TOKEN']}",
+            format_size=format_size,
         )
 
     @app.route("/downloaders", methods=["GET", "POST"])
