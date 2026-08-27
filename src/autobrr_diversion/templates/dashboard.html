@@ -30,7 +30,7 @@
   </ol>
   <p>当某台达到你设定的同时下载任务数时，会优先选择同组另一台；同组全部满载时条目留在队列，后台自动重试。</p>
   <h2>最近队列</h2>
-  <table><tr><th>发布</th><th>大小</th><th>状态</th><th>目标</th></tr>{% for release in releases %}<tr><td>{{ release.release_name }}</td><td>{{ format_size(release.size_bytes) }}</td><td>{{ release.status }}</td><td>{{ release.target_alias or '-' }}</td></tr>{% endfor %}</table>
+  <table class="queue-table"><tr><th>发布</th><th>大小</th><th>状态</th><th>目标</th></tr>{% for release in releases %}<tr><td class="release-name" title="{{ release.release_name }}">{{ release.release_name }}</td><td>{{ format_size(release.size_bytes) }}</td><td>{{ release.status }}</td><td>{{ release.target_alias or '-' }}</td></tr>{% endfor %}</table>
   <form action="{{ url_for('logout') }}" method="post"><button type="submit">退出登录</button></form>
 </section>
 {% endblock %}

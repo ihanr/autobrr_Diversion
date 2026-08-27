@@ -76,4 +76,6 @@ def test_dashboard_formats_queue_sizes_as_mib_or_gib(tmp_path):
 
     response = client.get("/")
 
+    assert b'class="queue-table"' in response.data
+    assert b'class="release-name"' in response.data
     assert b"<td>500 MiB</td>" in response.data
