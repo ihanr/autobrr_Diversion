@@ -14,6 +14,7 @@ def to_bytes(value: str, unit: str) -> int:
 
 
 def format_size(size_bytes: int) -> str:
-    if size_bytes % UNITS["GiB"] == 0:
-        return f"{size_bytes // UNITS['GiB']} GiB"
+    if size_bytes >= UNITS["GiB"]:
+        value = f"{size_bytes / UNITS['GiB']:.2f}".rstrip("0").rstrip(".")
+        return f"{value} GiB"
     return f"{size_bytes / UNITS['MiB']:g} MiB"
