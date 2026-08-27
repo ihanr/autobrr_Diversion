@@ -61,5 +61,6 @@ def test_downloader_can_be_edited_without_changing_its_id(tmp_path):
     )
 
     assert response.status_code == 200
+    assert b"<th>ID</th>" in response.data
     assert b"qb1-new" in response.data
     assert b"http://qb1:8081" in response.data
