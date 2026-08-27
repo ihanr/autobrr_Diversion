@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>仪表板</h1>
+  <p>分流器已启动。种子由 webhook 入队，后台仅在目标有空位时派发。</p>
+  <h2>1. 配置 autobrr Webhook</h2>
+  <p>在 autobrr 的过滤器中打开“动作”页，禁用原先直接发送 qBittorrent 的动作；新增一个 <strong>Webhook</strong> 动作。</p>
+  <p>Webhook 地址：<code>http://你的分流器地址:50000{{ webhook_path }}</code></p>
+  <p>请求方法选择 <strong>POST</strong>，Content-Type 选择 <strong>application/json</strong>；将以下内容粘贴到 Payload：</p>
+  <pre id="autobrr-payload"><code>{% raw %}{
+  "release_name": "{{ .TorrentName }}",
+  "download_url": "{{ .TorrentUrl }}",
+  "indexer": "{{ .IndexerName }}",
+  "size_bytes": {{ .Size }}
+}{% endraw %}</code></pre>
+  <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('autobrr-payload').innerText)">复制 Payload</button>
+  <table>
+    <tr><th>字段</th><th>autobrr 宏</th><th>作用</th><th>填写方式</th></tr>
+    <tr><td><code>release_name</code></td><td><code>{% raw %}{{ .TorrentName }}{% endraw %}</code></td><td>种子发布名称</td><td>保持原样；用于仪表板显示。</td></tr>
+    <tr><td><code>download_url</code></td><td><code>{% raw %}{{ .TorrentUrl }}{% endraw %}</code></td><td>种子下载链接</td><td>保持原样；分流器把该 URL 提交给选中的 qBittorrent。</td></tr>
+    <tr><td><code>indexer</code></td><td><code>{% raw %}{{ .IndexerName }}{% endraw %}</code></td><td>来源站点/索引器名称</td><td>保持原样；同时作为 qBittorrent 分类。例如值为 <code>IPT</code>，qB 分类就是 <code>IPT</code>。</td></tr>
+    <tr><td><code>size_bytes</code></td><td><code>{% raw %}{{ .Size }}{% endraw %}</code></td><td>种子大小，单位为字节数</td><td>不要加引号；分流规则依此判断应发给 qb1/qb2 或 qb3/qb4。</td></tr>
+  </table>
+
+  <h2>2. 配置分流器</h2>
+  <ol>
+    <li>打开顶部的“下载器”，添加 <code>qb1</code>、<code>qb2</code>、<code>qb3</code>、<code>qb4</code>，每台的活动下载上限填 <code>5</code>。</li>
+    <li>打开“规则”，添加小种规则：<code>524288000</code> 至 <code>21474836479</code>，勾选 <code>qb1</code> 与 <code>qb2</code>。</li>
+    <li>再添加大种规则：<code>21474836480</code> 至 <code>300647710720</code>，勾选 <code>qb3</code> 与 <code>qb4</code>。</li>
+  </ol>
+  <p>当某台达到 5 个下载任务时，会优先选择同组另一台；同组全部满载时条目留在队列，后台自动重试。</p>
+  <h2>最近队列</h2>
+  <table><tr><th>发布</th><th>大小</th><th>状态</th><th>目标</th></tr>{% for release in releases %}<tr><td>{{ release.release_name }}</td><td>{{ release.size_bytes }}</td><td>{{ release.status }}</td><td>{{ release.target_alias or '-' }}</td></tr>{% endfor %}</table>
+  <form action="{{ url_for('logout') }}" method="post"><button type="submit">退出登录</button></form>
+</section>
+{% endblock %}

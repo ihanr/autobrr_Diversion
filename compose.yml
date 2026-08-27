@@ -1,0 +1,11 @@
+services:
+  autobrr-diversion:
+    build: .
+    container_name: autobrr-diversion
+    ports:
+      - "50000:5000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

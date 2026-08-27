@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>autobrr_Diversion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <header><a href="{{ url_for('dashboard') }}">autobrr_Diversion</a> <a href="{{ url_for('manage_downloaders') }}">下载器</a> <a href="{{ url_for('manage_rules') }}">规则</a></header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
