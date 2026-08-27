@@ -24,11 +24,11 @@
 
   <h2>2. 配置分流器</h2>
   <ol>
-    <li>打开顶部的“下载器”，添加 <code>qb1</code>、<code>qb2</code>、<code>qb3</code>、<code>qb4</code>，每台的活动下载上限填 <code>5</code>。</li>
-    <li>打开“规则”，添加小种规则：<code>524288000</code> 至 <code>21474836479</code>，勾选 <code>qb1</code> 与 <code>qb2</code>。</li>
-    <li>再添加大种规则：<code>21474836480</code> 至 <code>300647710720</code>，勾选 <code>qb3</code> 与 <code>qb4</code>。</li>
+    <li>打开顶部的“下载器”，添加 <code>qb1</code>、<code>qb2</code>、<code>qb3</code>、<code>qb4</code>；每台的活动下载上限填写你设定的同时下载任务数。</li>
+    <li>打开“规则”，添加小种规则：最小 <code>500 MiB</code>、最大 <code>20 GiB</code>，勾选 <code>qb1</code> 与 <code>qb2</code>。</li>
+    <li>再添加大种规则：最小 <code>20 GiB</code>、最大 <code>280 GiB</code>，勾选 <code>qb3</code> 与 <code>qb4</code>。规则页面使用 MiB / GiB 单位。</li>
   </ol>
-  <p>当某台达到 5 个下载任务时，会优先选择同组另一台；同组全部满载时条目留在队列，后台自动重试。</p>
+  <p>当某台达到你设定的同时下载任务数时，会优先选择同组另一台；同组全部满载时条目留在队列，后台自动重试。</p>
   <h2>最近队列</h2>
   <table><tr><th>发布</th><th>大小</th><th>状态</th><th>目标</th></tr>{% for release in releases %}<tr><td>{{ release.release_name }}</td><td>{{ release.size_bytes }}</td><td>{{ release.status }}</td><td>{{ release.target_alias or '-' }}</td></tr>{% endfor %}</table>
   <form action="{{ url_for('logout') }}" method="post"><button type="submit">退出登录</button></form>

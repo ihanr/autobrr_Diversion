@@ -29,3 +29,5 @@ def test_dashboard_shows_copyable_autobrr_webhook_payload(tmp_path):
     assert b'"size_bytes": {{ .Size }}' in response.data
     assert "种子发布名称".encode() in response.data
     assert "字节数".encode() in response.data
+    assert "MiB / GiB".encode() in response.data
+    assert "你设定的同时下载任务数".encode() in response.data
