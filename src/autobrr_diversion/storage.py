@@ -39,10 +39,14 @@ def initialize_database(database_path: Path) -> None:
                 name TEXT NOT NULL UNIQUE,
                 min_size_bytes INTEGER NOT NULL,
                 max_size_bytes INTEGER NOT NULL,
-                enabled INTEGER NOT NULL DEFAULT 1
+                enabled INTEGER NOT NULL DEFAULT 1,
+                last_selected_downloader_id INTEGER
             )
             """
         )
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(rules)")}
+        if "last_selected_downloader_id" not in columns:
+            connection.execute("ALTER TABLE rules ADD COLUMN last_selected_downloader_id INTEGER")
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS rule_downloaders (

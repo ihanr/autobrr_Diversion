@@ -39,6 +39,14 @@ def test_full_downloader_falls_through_to_less_busy_peer(tmp_path):
     assert selected.alias == "qb2"
 
 
+def test_equal_active_counts_round_robin_between_rule_targets(tmp_path):
+    router = make_router(tmp_path)
+
+    assert router.select(2 * GiB, {"qb1": 0, "qb2": 0}).alias == "qb1"
+    assert router.select(2 * GiB, {"qb1": 0, "qb2": 0}).alias == "qb2"
+    assert router.select(2 * GiB, {"qb1": 0, "qb2": 0}).alias == "qb1"
+
+
 def test_returns_none_when_every_matching_downloader_is_full(tmp_path):
     router = make_router(tmp_path)
 

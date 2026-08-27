@@ -65,6 +65,20 @@ class RuleRepository:
             ).fetchone()
         return self._from_row(row) if row else None
 
+    def last_selected(self, rule_id: int) -> int | None:
+        with sqlite3.connect(self.database_path) as connection:
+            row = connection.execute(
+                "SELECT last_selected_downloader_id FROM rules WHERE id = ?", (rule_id,)
+            ).fetchone()
+        return row[0] if row else None
+
+    def record_selected(self, rule_id: int, downloader_id: int) -> None:
+        with sqlite3.connect(self.database_path) as connection:
+            connection.execute(
+                "UPDATE rules SET last_selected_downloader_id = ? WHERE id = ?",
+                (downloader_id, rule_id),
+            )
+
     def _from_row(self, row: tuple) -> Rule:
         with sqlite3.connect(self.database_path) as connection:
             downloader_ids = [
@@ -95,4 +109,25 @@ class RoutingService:
             and downloader.enabled
             and active_downloads.get(downloader.alias, 0) < downloader.max_active_downloads
         ]
-        return min(eligible, key=lambda downloader: (active_downloads.get(downloader.alias, 0), downloader.id)) if eligible else None
+        if not eligible:
+            return None
+        lowest_count = min(active_downloads.get(downloader.alias, 0) for downloader in eligible)
+        candidates = [
+            downloader
+            for downloader in eligible
+            if active_downloads.get(downloader.alias, 0) == lowest_count
+        ]
+        selected = self._next_candidate(rule, candidates)
+        self.rules.record_selected(rule.id, selected.id)
+        return selected
+
+    def _next_candidate(self, rule: Rule, candidates: list[Downloader]) -> Downloader:
+        candidate_ids = {downloader.id for downloader in candidates}
+        last_selected = self.rules.last_selected(rule.id)
+        if last_selected in rule.downloader_ids:
+            start = (rule.downloader_ids.index(last_selected) + 1) % len(rule.downloader_ids)
+            ordered_ids = rule.downloader_ids[start:] + rule.downloader_ids[:start]
+            for downloader_id in ordered_ids:
+                if downloader_id in candidate_ids:
+                    return next(downloader for downloader in candidates if downloader.id == downloader_id)
+        return candidates[0]
