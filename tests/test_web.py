@@ -31,3 +31,35 @@ def test_dashboard_shows_copyable_autobrr_webhook_payload(tmp_path):
     assert "字节数".encode() in response.data
     assert "MiB / GiB".encode() in response.data
     assert "你设定的同时下载任务数".encode() in response.data
+
+
+def test_downloader_can_be_edited_without_changing_its_id(tmp_path):
+    app = create_app(database_path=tmp_path / "diversion.db", admin_password="test-password")
+    client = app.test_client()
+    client.post("/login", data={"password": "test-password"})
+    client.post(
+        "/downloaders",
+        data={
+            "alias": "qb1",
+            "base_url": "http://qb1:8080",
+            "username": "admin",
+            "password": "secret",
+            "max_active_downloads": "5",
+        },
+    )
+
+    response = client.post(
+        "/downloaders/1/edit",
+        data={
+            "alias": "qb1-new",
+            "base_url": "http://qb1:8081",
+            "username": "admin2",
+            "password": "",
+            "max_active_downloads": "3",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"qb1-new" in response.data
+    assert b"http://qb1:8081" in response.data

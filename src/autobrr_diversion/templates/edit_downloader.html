@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>修改下载器：{{ downloader.alias }}</h1>
+  <form method="post">
+    <label>别名 <input name="alias" value="{{ downloader.alias }}" required></label>
+    <label>qB WebUI 地址 <input name="base_url" value="{{ downloader.base_url }}" required></label>
+    <label>用户名 <input name="username" value="{{ downloader.username }}" required></label>
+    <label>密码 <input name="password" type="password" placeholder="留空则不修改密码"></label>
+    <label>活动下载上限 <input name="max_active_downloads" type="number" min="1" value="{{ downloader.max_active_downloads }}" required></label>
+    <label><input name="enabled" type="checkbox" {% if downloader.enabled %}checked{% endif %}> 启用此下载器</label>
+    <button type="submit">保存修改</button>
+  </form>
+</section>
+{% endblock %}

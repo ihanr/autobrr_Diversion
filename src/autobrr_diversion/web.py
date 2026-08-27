@@ -112,6 +112,24 @@ def create_app(
             return redirect(url_for("manage_downloaders"))
         return render_template("downloaders.html", downloaders=downloaders().list())
 
+    @app.route("/downloaders/<int:downloader_id>/edit", methods=["GET", "POST"])
+    @login_required
+    def edit_downloader(downloader_id: int):
+        repository = downloaders()
+        downloader = repository.get(downloader_id)
+        if request.method == "POST":
+            repository.update(
+                downloader_id,
+                alias=request.form["alias"],
+                base_url=request.form["base_url"],
+                username=request.form["username"],
+                password=request.form["password"] or downloader.password,
+                max_active_downloads=int(request.form["max_active_downloads"]),
+                enabled=request.form.get("enabled") == "on",
+            )
+            return redirect(url_for("manage_downloaders"))
+        return render_template("edit_downloader.html", downloader=downloader)
+
     @app.post("/downloaders/<int:downloader_id>/delete")
     @login_required
     def delete_downloader(downloader_id: int):
