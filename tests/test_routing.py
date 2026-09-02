@@ -51,3 +51,32 @@ def test_returns_none_when_every_matching_downloader_is_full(tmp_path):
     router = make_router(tmp_path)
 
     assert router.select(2 * GiB, {"qb1": 5, "qb2": 5}) is None
+
+
+def test_rule_update_keeps_its_id_and_replaces_targets(tmp_path):
+    database_path = tmp_path / "diversion.db"
+    downloaders = DownloaderRepository(database_path, Fernet(Fernet.generate_key()))
+    qb1 = downloaders.create("qb1", "http://qb1", "admin", "secret", 5)
+    qb2 = downloaders.create("qb2", "http://qb2", "admin", "secret", 5)
+    rules = RuleRepository(database_path)
+    created = rules.create("small", 1, 100, [qb1.id])
+
+    updated = rules.update(created.id, "renamed", 2, 200, [qb2.id])
+
+    assert updated.id == created.id
+    assert updated.name == "renamed"
+    assert updated.min_size_bytes == 2
+    assert updated.max_size_bytes == 200
+    assert updated.downloader_ids == [qb2.id]
+
+
+def test_rule_can_be_deleted(tmp_path):
+    database_path = tmp_path / "diversion.db"
+    downloaders = DownloaderRepository(database_path, Fernet(Fernet.generate_key()))
+    qb1 = downloaders.create("qb1", "http://qb1", "admin", "secret", 5)
+    rules = RuleRepository(database_path)
+    created = rules.create("small", 1, 100, [qb1.id])
+
+    rules.delete(created.id)
+
+    assert rules.list() == []

@@ -79,3 +79,48 @@ def test_dashboard_formats_queue_sizes_as_mib_or_gib(tmp_path):
     assert b'class="queue-table"' in response.data
     assert b'class="release-name"' in response.data
     assert b"<td>500 MiB</td>" in response.data
+
+
+def test_rule_can_be_edited_from_the_web_ui(tmp_path):
+    app = create_app(database_path=tmp_path / "diversion.db", admin_password="test-password")
+    client = app.test_client()
+    client.post("/login", data={"password": "test-password"})
+    for alias in ("qb1", "qb2"):
+        client.post(
+            "/downloaders",
+            data={
+                "alias": alias,
+                "base_url": f"http://{alias}:8080",
+                "username": "admin",
+                "password": "secret",
+                "max_active_downloads": "5",
+            },
+        )
+    client.post(
+        "/rules",
+        data={
+            "name": "small",
+            "min_size": "500",
+            "min_unit": "MiB",
+            "max_size": "20",
+            "max_unit": "GiB",
+            "downloader_ids": "1",
+        },
+    )
+
+    response = client.post(
+        "/rules/1/edit",
+        data={
+            "name": "small-updated",
+            "min_size": "1",
+            "min_unit": "GiB",
+            "max_size": "30",
+            "max_unit": "GiB",
+            "downloader_ids": "2",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"small-updated" in response.data
+    assert b">2</td>" in response.data

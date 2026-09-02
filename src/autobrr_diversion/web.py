@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import wraps
+from decimal import Decimal
 from pathlib import Path
 import secrets
 
@@ -11,7 +12,7 @@ from .downloaders import DownloaderRepository
 from .queue import QueueRepository
 from .routing import RuleRepository
 from .settings import Settings
-from .sizes import format_size, to_bytes
+from .sizes import UNITS, format_size, to_bytes
 from .storage import initialize_database
 
 
@@ -44,6 +45,12 @@ def create_app(
 
     def rules() -> RuleRepository:
         return RuleRepository(settings.database_path)
+
+    def editable_size(size_bytes: int) -> tuple[str, str]:
+        for unit in ("GiB", "MiB"):
+            if size_bytes % UNITS[unit] == 0:
+                return str(size_bytes // UNITS[unit]), unit
+        return str(Decimal(size_bytes) / UNITS["MiB"]), "MiB"
 
     def login_required(view):
         @wraps(view)
@@ -154,6 +161,34 @@ def create_app(
             downloaders=downloaders().list(),
             format_size=format_size,
         )
+
+    @app.route("/rules/<int:rule_id>/edit", methods=["GET", "POST"])
+    @login_required
+    def edit_rule(rule_id: int):
+        repository = rules()
+        rule = repository.get(rule_id)
+        if request.method == "POST":
+            repository.update(
+                rule_id,
+                request.form["name"],
+                to_bytes(request.form["min_size"], request.form["min_unit"]),
+                to_bytes(request.form["max_size"], request.form["max_unit"]),
+                [int(item) for item in request.form.getlist("downloader_ids")],
+            )
+            return redirect(url_for("manage_rules"))
+        return render_template(
+            "edit_rule.html",
+            rule=rule,
+            downloaders=downloaders().list(),
+            min_size=editable_size(rule.min_size_bytes),
+            max_size=editable_size(rule.max_size_bytes),
+        )
+
+    @app.post("/rules/<int:rule_id>/delete")
+    @login_required
+    def delete_rule(rule_id: int):
+        rules().delete(rule_id)
+        return redirect(url_for("manage_rules"))
 
     return app
 

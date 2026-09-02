@@ -46,6 +46,44 @@ class RuleRepository:
             rows = connection.execute("SELECT * FROM rules ORDER BY id").fetchall()
         return [self._from_row(row) for row in rows]
 
+    def update(
+        self,
+        rule_id: int,
+        name: str,
+        min_size_bytes: int,
+        max_size_bytes: int,
+        downloader_ids: list[int],
+    ) -> Rule:
+        if min_size_bytes > max_size_bytes:
+            raise ValueError("The minimum size cannot be greater than the maximum size")
+        if not downloader_ids:
+            raise ValueError("A rule needs at least one downloader")
+
+        with sqlite3.connect(self.database_path) as connection:
+            cursor = connection.execute(
+                """
+                UPDATE rules
+                SET name = ?, min_size_bytes = ?, max_size_bytes = ?, last_selected_downloader_id = NULL
+                WHERE id = ?
+                """,
+                (name, min_size_bytes, max_size_bytes, rule_id),
+            )
+            if cursor.rowcount != 1:
+                raise KeyError(f"Rule {rule_id} was not found")
+            connection.execute("DELETE FROM rule_downloaders WHERE rule_id = ?", (rule_id,))
+            connection.executemany(
+                "INSERT INTO rule_downloaders (rule_id, downloader_id, position) VALUES (?, ?, ?)",
+                [(rule_id, downloader_id, position) for position, downloader_id in enumerate(downloader_ids)],
+            )
+        return self.get(rule_id)
+
+    def delete(self, rule_id: int) -> None:
+        with sqlite3.connect(self.database_path) as connection:
+            connection.execute("DELETE FROM rule_downloaders WHERE rule_id = ?", (rule_id,))
+            cursor = connection.execute("DELETE FROM rules WHERE id = ?", (rule_id,))
+        if cursor.rowcount != 1:
+            raise KeyError(f"Rule {rule_id} was not found")
+
     def get(self, rule_id: int) -> Rule:
         with sqlite3.connect(self.database_path) as connection:
             row = connection.execute("SELECT * FROM rules WHERE id = ?", (rule_id,)).fetchone()
